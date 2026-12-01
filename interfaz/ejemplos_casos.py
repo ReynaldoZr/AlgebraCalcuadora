@@ -28,6 +28,8 @@ def casos_disponibles(clave):
     """Enumera casos pertinentes para el método seleccionado, sin cambiarlo."""
     if clave in ('gauss', 'jordan'):
         return ('Solución única', 'Infinitas soluciones', 'Sin solución', 'Requiere intercambio')
+    if clave == 'combinacion_parametro':
+        return ('Ejercicio 43',)
     if clave == 'combinacion':
         return ('Sí es combinación', 'No es combinación', 'Coeficientes no únicos')
     if clave == 'independencia':

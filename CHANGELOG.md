@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Vectores incorpora combinación lineal con parámetro, reducción exacta, condiciones y comprobación. El buscador dirige el ejercicio 43 al nuevo método.
+
 - Newton muestra en la vista previa qué revisar cuando falla una entrada o el método se detiene sin converger.
 
 - La gráfica de Newton abre en la última iteración y permite saltar a la primera o a la última.

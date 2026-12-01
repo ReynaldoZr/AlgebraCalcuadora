@@ -11,6 +11,7 @@ import unittest
 
 from interfaz.biblioteca import crear_registro
 from interfaz.datos import convertir_numero
+from interfaz.qt.catalogo import leer_matrices
 from interfaz.ejemplos_casos import casos_disponibles, ejemplo_por_caso
 from interfaz.exportar_pdf import crear_pdf, exportar_pdf, lineas_documento
 from interfaz.operaciones import OPERACIONES, calcular_operacion
@@ -53,7 +54,8 @@ class PruebasEstudio(unittest.TestCase):
             for caso in casos_disponibles(clave):
                 with self.subTest(clave=clave, caso=caso):
                     datos, escalar = ejemplo_por_caso(clave, caso)
-                    entradas = {n: [[convertir_numero(str(v)) for v in f] for f in m] for n, m in datos.items()}
+                    texto = {n: [[str(v) for v in f] for f in m] for n, m in datos.items()}
+                    entradas = leer_matrices(texto, OPERACIONES[clave].entradas, clave)
                     debe_fallar = (clave.startswith('inv_') and caso == 'Singular') or (
                         clave.startswith('lu_') and caso == 'Requiere PA=LU') or (clave == 'lu_resolver' and caso == 'Singular')
                     if debe_fallar:

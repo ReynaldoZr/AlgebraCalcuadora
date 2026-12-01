@@ -38,6 +38,7 @@ OPERACIONES = {
     'v_suma': Operacion('Vectores', 'Suma de vectores', ('A', 'B'), 'Cada vector se escribe como una fila 1×n.'),
     'v_resta': Operacion('Vectores', 'Resta de vectores', ('A', 'B'), 'Cada vector se escribe como una fila 1×n.'),
     'v_escalar': Operacion('Vectores', 'Escalar por vector', ('A',), 'A: vector fila 1×n. k: escalar exacto.', True),
+    'combinacion_parametro': Operacion('Vectores', 'Combinación lineal con parámetro', ('A', 'b'), 'Escribe los vectores como columnas de A. En b puedes usar números y una letra como h.'),
     'combinacion': Operacion('Vectores', 'Combinación lineal', ('A', 'b'), 'Cada columna de A es un vector. b: objetivo en una columna m×1.'),
     'independencia': Operacion('Vectores', 'Independencia lineal', ('A',), 'Cada columna de A es un vector. Resolvemos Ac=0.'),
     'det_reduccion': Operacion('Determinantes', 'Determinante por reducción', ('A',), 'A debe ser cuadrada. Se registran reemplazos e intercambios.'),
@@ -114,6 +115,10 @@ def calcular_operacion(clave, entradas, escalar=2):
     """Despacha un método del catálogo y adapta su salida a las dos interfaces."""
     operacion = OPERACIONES[clave]
     a = entradas.get('A')
+    if clave == 'combinacion_parametro':
+        from modulos.combinacion_parametro import combinacion_parametro
+        calculo = combinacion_parametro(a, extraer_columna(entradas['b']))
+        return Presentacion(calculo, calculo.datos['resumen'], None)
     if clave == 'forma_escalonada':
         calculo = analizar_forma(a)
         datos = calculo.datos
@@ -211,6 +216,8 @@ def ejemplo_operacion(clave):
         datos['A'] = [[2, 1], [1, -1]]
     elif clave in ('v_suma', 'v_resta', 'v_escalar'):
         datos.update(A=[[1, 2, 3]], B=[[3, -1, 2]])
+    elif clave == 'combinacion_parametro':
+        datos.update(A=[[1, 5, -3], [-1, -4, 1], [-2, -7, 0]], b=[[-4], [3], ['h']])
     elif clave == 'combinacion':
         datos.update(A=[[1, 0], [0, 1], [1, 1]], b=[[2], [3], [5]])
     elif clave == 'independencia':

@@ -228,7 +228,7 @@ class EditorMatriz(ttk.Frame):
         self.barra_dimensiones.pack_forget()
         self.al_cambiar()
 
-    def leer(self):
+    def leer(self, convertir=convertir_numero):
         """Devuelve la matriz exacta; ante un error enfoca e identifica su casilla."""
         dimensiones = leer_dimension(self.filas.get()), leer_dimension(self.columnas.get())
         if dimensiones != (len(self.celdas), len(self.celdas[0])):
@@ -238,7 +238,7 @@ class EditorMatriz(ttk.Frame):
             valores = []
             for j, celda in enumerate(fila):
                 try:
-                    valores.append(convertir_numero(celda.get()))
+                    valores.append(convertir(celda.get()))
                 except (ValueError, ZeroDivisionError):
                     celda.focus_set()
                     celda.selection_range(0, "end")

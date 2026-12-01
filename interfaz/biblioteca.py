@@ -31,6 +31,7 @@ ETIQUETAS = {
     'transponer': ('Transpuesta', 'Aᵀ'), 'multiplicar': ('Producto', 'AB'),
     'gauss': ('Gauss', 'REF'), 'jordan': ('Gauss-Jordan', 'RREF'),
     'v_suma': ('Suma vectorial', 'u+v'), 'v_resta': ('Resta vectorial', 'u−v'),
+    'combinacion_parametro': ('Combinación lineal con parámetro', 'Gen'),
     'v_escalar': ('Escalar vectorial', 'kv'), 'combinacion': ('Combinación lineal', 'Ac=b'),
     'independencia': ('Independencia', 'L.I./L.D.'), 'det_reduccion': ('Determinante por reducción', '|A|'),
     'det_cofactores': ('Determinante por cofactores', '|A|'), 'det_sarrus': ('Sarrus', '|A|'),
@@ -46,6 +47,14 @@ def ruta_biblioteca():
     else:
         base = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local' / 'share'))
     return base / 'CuadernoAlgebra' / 'biblioteca.json'
+
+
+def vector_parametrico(matriz):
+    """Conserva números exactos y la letra de una columna guardada."""
+    from modulos.combinacion_parametro import entrada_parametro
+    if not isinstance(matriz, list) or not matriz or any(not isinstance(f, list) or len(f) != 1 for f in matriz):
+        raise ValueError('b debe ser una columna.')
+    return [[str(entrada_parametro(f[0]))] for f in matriz]
 
 
 def matriz_texto(matriz):
@@ -110,7 +119,7 @@ def crear_registro(tema, operacion, entradas, escalar='2', resultado=None, resum
     return dict(id=uuid4().hex, tipo=tipo, tema=tema, operacion=operacion,
                 etiqueta=etiqueta, simbolo=simbolo, nombre='', notas='',
                 fecha=datetime.now(timezone.utc).isoformat(),
-                entradas={k: matriz_texto(v) for k, v in entradas.items()}, escalar=str(escalar),
+                entradas={k: (vector_parametrico(v) if operacion == 'combinacion_parametro' and k == 'b' else matriz_texto(v)) for k, v in entradas.items()}, escalar=str(escalar),
                 resultado=matriz_texto(resultado) if resultado is not None else None,
                 resumen=resumen, pasos=codificar_pasos(pasos))
 
@@ -142,7 +151,10 @@ def validar_registro(registro):
     for nombre, matriz in registro['entradas'].items():
         if nombre not in ('A', 'B', 'C', 'b', 'L', 'U'):
             raise ValueError('Nombre de matriz guardada desconocido.')
-        leer_matriz_guardada(matriz)
+        if registro['operacion'] == 'combinacion_parametro' and nombre == 'b':
+            vector_parametrico(matriz)
+        else:
+            leer_matriz_guardada(matriz)
     convertir_numero(registro['escalar'])
     if registro.get('resultado') is not None:
         leer_matriz_guardada(registro['resultado'])
