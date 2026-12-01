@@ -117,7 +117,7 @@ class Sesion:
                                   resultado=entradas[tipo], tipo='matriz')
         if tipo != 'ejercicio':
             raise ValueError('Elige una entrada, el resultado o el ejercicio completo.')
-        entradas = leer_matrices(self.entradas, matrices_de(self.clave))
+        entradas = leer_matrices(self.entradas, matrices_de(self.clave), self.clave)
         p = self.presentacion
         registro = crear_registro(tema_de(self.clave), self.clave, entradas,
                                   escalar=self.parametros['escalar'] or '2',

@@ -7,7 +7,8 @@ Equipo responsable: Grupo 9.
 import tkinter as tk
 from tkinter import filedialog, ttk
 
-from interfaz.biblioteca import Biblioteca, ETIQUETAS, crear_registro, leer_matriz_guardada, ruta_biblioteca
+from modulos.combinacion_parametro import entrada_parametro
+from interfaz.biblioteca import vector_parametrico, Biblioteca, ETIQUETAS, crear_registro, leer_matriz_guardada, ruta_biblioteca
 from interfaz.ejemplos_casos import AYUDAS, casos_disponibles, ejemplo_por_caso
 from interfaz.explicacion import etapas_completas
 from interfaz.exportar_pdf import exportar_pdf
@@ -76,7 +77,8 @@ class Cuaderno:
         if not fuente.vigente:
             raise ValueError('Pulsa Calcular antes de guardar o exportar el ejercicio actualizado.')
         clave = self.clave(fuente)
-        entradas = {nombre: editor.leer() for nombre, editor in self.editores(fuente).items()}
+        entradas = {n: editor.leer(entrada_parametro) if clave == "combinacion_parametro" and n == "b" else editor.leer()
+                    for n, editor in self.editores(fuente).items()}
         if fuente is not self.app and fuente.nombre == 'Numéricos':
             from interfaz.metodos_numericos import METODOS_NUMERICOS
             metodo = METODOS_NUMERICOS[clave]
@@ -213,7 +215,8 @@ class Cuaderno:
             if clave not in OPERACIONES or OPERACIONES[clave].tema != tema:
                 raise ValueError('Este método guardado no está disponible en esta versión.')
             necesarios = OPERACIONES[clave].entradas
-        matrices = {n: leer_matriz_guardada(registro['entradas'][n]) for n in necesarios}
+        matrices = {n: (vector_parametrico if clave == 'combinacion_parametro' and n == 'b' else leer_matriz_guardada)(registro['entradas'][n])
+                    for n in necesarios}
         self._validar_tamanos(matrices.values())
         if tema == 'Matrices':
             self.app.mostrar_matrices()

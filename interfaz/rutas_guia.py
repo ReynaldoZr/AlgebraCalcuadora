@@ -16,7 +16,7 @@ RUTAS_EJERCICIOS = (
     (36, 37, 'independencia', 'Temas → Vectores → Independencia lineal', 'Captura los vectores como columnas en A para verificar dependencia lineal.'),
     (38, 38, 'jordan', 'Temas → Sistemas → Gauss-Jordan', 'Escribe la ecuación vectorial como sistema Ax = b y resuelve con Gauss-Jordan.'),
     (39, 42, 'combinacion', 'Temas → Vectores → Combinación lineal', 'Coloca los vectores en las columnas de A y el vector objetivo en B.'),
-    (43, 43, 'jordan', 'Temas → Sistemas → Gauss-Jordan', 'Tiene parámetro simbólico h: reduce en papel hasta la última fila para despejar h.'),
+    (43, 43, 'combinacion_parametro', 'Temas → Vectores → Combinación lineal con parámetro', 'Escribe h en b o carga el ejemplo de la guía.'),
     (44, 48, 'independencia', 'Temas → Vectores → Independencia lineal', 'Coloca los vectores (o coeficientes del polinomio en 46) como columnas de A.'),
     (49, 49, 'jordan', 'Temas → Sistemas → Gauss-Jordan', 'Ingresa los dos planos en A (2×3) y b=[0, 9] para hallar la recta de intersección.'),
     (50, 60, 'jordan', 'Temas → Sistemas → Gauss-Jordan', 'Plantea primero las variables y ecuaciones en hoja; luego resuelve el sistema en Gauss-Jordan.'),

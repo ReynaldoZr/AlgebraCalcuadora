@@ -304,7 +304,9 @@ class PanelAlgebra(ttk.Frame):
         self._invalidar()
         try:
             operacion = OPERACIONES[self.clave]
-            entradas = {nombre: self.editores[nombre].leer() for nombre in operacion.entradas}
+            from modulos.combinacion_parametro import entrada_parametro
+            entradas = {n: self.editores[n].leer(entrada_parametro) if self.clave == 'combinacion_parametro' and n == 'b'
+                        else self.editores[n].leer() for n in operacion.entradas}
             escalar = convertir_numero(self.escalar.get()) if operacion.escalar else 2
             presentacion = calcular_operacion(self.clave, entradas, escalar)
         except (ValueError, ZeroDivisionError) as error:

@@ -4,6 +4,7 @@ Tema: metadatos de pantallas y reutilización de cálculos, sin widgets Tk.
 Equipo responsable: Grupo 9.
 """
 
+from modulos.combinacion_parametro import entrada_parametro
 from interfaz.datos import convertir_numero
 from interfaz.explicacion import construir_etapas, etapas_completas
 from interfaz.metodos_numericos import (
@@ -78,16 +79,17 @@ def campos_de(clave, columna):
     return ('escalar',) if columna == 1 and CATALOGO[clave].escalar else ()
 
 
-def leer_matrices(entradas, nombres):
+def leer_matrices(entradas, nombres, clave=None):
     """Convierte texto directamente a Fraction e identifica cualquier celda inválida."""
     matrices = {}
     for nombre in nombres:
+        convertir = entrada_parametro if nombre == 'b' and clave == 'combinacion_parametro' else convertir_numero
         matriz = []
         for i, fila in enumerate(entradas[nombre]):
             valores = []
             for j, texto in enumerate(fila):
                 try:
-                    valores.append(convertir_numero(texto))
+                    valores.append(convertir(texto))
                 except (ValueError, ZeroDivisionError):
                     raise ValueError(f'Revisa {nombre}[{i + 1},{j + 1}]: escribe un entero, decimal o fracción.') from None
             matriz.append(valores)
@@ -132,7 +134,7 @@ def calcular_matrices(clave, entradas, escalar):
 
 def ejecutar(clave, parametros, entradas):
     """Llama al mismo núcleo de consola y Tk, sin resolver matemáticas en QML."""
-    matrices = leer_matrices(entradas, matrices_de(clave))
+    matrices = leer_matrices(entradas, matrices_de(clave), clave)
     if clave in METODOS_NUMERICOS:
         calculo = ejecutar_numerico(clave, parametros, matrices)
         presentacion = Presentacion(calculo, resumen_numerico(clave, calculo), None)
