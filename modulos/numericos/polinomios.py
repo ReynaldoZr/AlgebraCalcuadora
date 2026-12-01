@@ -68,6 +68,7 @@ def deflacionar_polinomio(coeficientes, raiz, tolerancia_resto=1e-8):
     d = calculo.datos
     if d['grado'] < 1:
         raise ValueError('Un polinomio constante no admite deflación lineal.')
+    # Los acumulados forman el cociente; el último valor es el resto.
     cociente = tuple(fila[2] for fila in d['filas'][:-1])
     resto = calculo.valor
     aceptada = abs(resto) < tolerancia

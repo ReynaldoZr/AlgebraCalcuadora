@@ -33,13 +33,18 @@ def _validar(funcion, derivada, x0, tolerancia, maximo, criterio, tolerancia_f):
 
 def _avance(funcion, derivada, x, fx):
     """Calcula un paso y comprueba las evaluaciones antes de aceptar el punto nuevo."""
-    pendiente = numero_finito(derivada(x), 'Derivada')
+    try:
+        pendiente = numero_finito(derivada(x), 'Derivada')
+    except (ArithmeticError, ValueError, TypeError) as error:
+        raise ValueError(f"No se pudo evaluar f′(x) en x={formato(x)}: {error}") from None
     if pendiente == 0:
         raise ValueError('La derivada es cero: no se puede dividir para avanzar.')
     # Una derivada pequeña no se rechaza por un umbral arbitrario: importa el cociente.
     correccion = numero_finito(fx / pendiente, 'Cociente f(x)/derivada')
+    # La tangente corta el eje x en x - f(x)/f'(x).
     nuevo = numero_finito(x - correccion, 'Siguiente aproximación')
     cambio = numero_finito(abs(nuevo - x), 'Cambio absoluto')
+    # Sustituimos en la función original para comprobar cuánto falta para cero.
     fnuevo = numero_finito(funcion(nuevo), 'Función en la siguiente aproximación')
     porcentual = abs((nuevo - x) / nuevo) * 100 if nuevo != 0 else None
     if porcentual is not None and not math.isfinite(porcentual):
@@ -66,6 +71,7 @@ def _paso_explicado(k, x, fx, pendiente, nuevo, cambio, porcentual, residuo):
 
 def _terminar(x, datos, pasos, motivo, convergio=False):
     """Cierra el resultado conservando solamente iteraciones completas y finitas."""
+    # 5. Devolvemos aproximación, historial y motivo de terminación juntos.
     datos.update(
         motivo=motivo, convergio=convergio, iteraciones=len(datos['filas']),
         filas=tuple(datos['filas']), registros=tuple(datos['registros']),
@@ -86,6 +92,7 @@ def resolver_newton(funcion, derivada, x0, tolerancia=0.0001, max_iteraciones=20
     en la aritmética utilizada permite terminar antes. No busca todas las raíces.
     Entrada mal formada lanza ValueError; un fallo numérico conserva el historial.
     """
+    # 1. Revisamos x inicial, tolerancias y límite antes de iterar.
     x, tol, tol_f = _validar(
         funcion, derivada, x0, tolerancia, max_iteraciones, criterio, tolerancia_f,
     )
@@ -100,6 +107,7 @@ def resolver_newton(funcion, derivada, x0, tolerancia=0.0001, max_iteraciones=20
         formulas=((f'x₀={formato(x)}', f'Tolerancia del cambio={formato(tol)}'),
                   (f'Tolerancia del residuo={formato(tol_f)}',)),
     )]
+    # 2. Si x inicial ya da cero, terminamos sin hacer otra aproximación.
     try:
         fx = numero_finito(funcion(x), 'Función en x₀')
     except (ArithmeticError, ValueError, TypeError) as error:
@@ -108,6 +116,7 @@ def resolver_newton(funcion, derivada, x0, tolerancia=0.0001, max_iteraciones=20
     if fx == 0:
         return _terminar(x, datos, pasos, 'La función evaluada da cero en x₀.', True)
 
+    # 3. Repetimos la fórmula y conservamos el historial de cada avance válido.
     penultimo = None
     for k in range(1, max_iteraciones + 1):
         try:
@@ -120,6 +129,7 @@ def resolver_newton(funcion, derivada, x0, tolerancia=0.0001, max_iteraciones=20
             )
         residuo = abs(fnuevo)
         datos['residuo'] = residuo
+        # La tabla y los pasos reciben los mismos valores del cálculo.
         datos['filas'].append((k, x, fx, pendiente, nuevo, cambio, porcentual, residuo))
         datos['registros'].append(dict(
             i=k, xi=x, fxi=fx, derivada=pendiente, x_siguiente=nuevo,
@@ -134,6 +144,7 @@ def resolver_newton(funcion, derivada, x0, tolerancia=0.0001, max_iteraciones=20
                 nuevo, datos, pasos,
                 'Estancamiento en punto flotante con función no nula; revisar escala y residuo.',
             )
+        # 4. La parada depende del modo elegido y, normalmente, también del residuo.
         cumple_error = error_elegido is not None and error_elegido < tol
         if cumple_error:
             datos.setdefault('primera_tolerancia', k)
@@ -147,6 +158,7 @@ def resolver_newton(funcion, derivada, x0, tolerancia=0.0001, max_iteraciones=20
             return _terminar(
                 nuevo, datos, pasos, 'Se repite un ciclo de dos puntos sin alcanzar una raíz.',
             )
+        # El punto nuevo pasa a ser el inicial de la siguiente vuelta.
         penultimo, x, fx = x, nuevo, fnuevo
     if iteraciones_fijas:
         return _terminar(x, datos, pasos, 'Iteraciones solicitadas completadas sin cumplir la tolerancia final.')

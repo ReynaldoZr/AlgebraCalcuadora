@@ -44,6 +44,7 @@ def calcular_derivada(funcion, x, h=1e-5, metodo='central'):
     paso = _validar_configuracion(funcion, h, metodo)
     punto = numero_finito(x, 'Punto x')
     izq, der, fi, fd, denominador = _muestras(funcion, punto, paso, metodo)
+    # Diferencia central usa ambos lados de x; hacia adelante usa x y x+h.
     diferencia = numero_finito(fd - fi, 'Diferencia de evaluaciones')
     valor = numero_finito(diferencia / denominador, 'Derivada aproximada')
     avisos = ()

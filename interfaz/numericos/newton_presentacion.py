@@ -32,6 +32,7 @@ def _celda_newton(valor):
 def etapas_newton(calculo):
     """Devuelve pasos breves reutilizables por Qt y Tk, sin repetir el cálculo."""
     d = calculo.datos
+    # La vista breve lee el historial ya calculado para explicar cada avance.
     registros = d.get('registros', ())
     etapas = []
     for reg in registros:
@@ -101,6 +102,7 @@ def pasos_completos_newton(calculo):
 def tabla_newton(calculo):
     """Prepara la tabla completa sin rellenar datos faltantes ni errores indefinidos con cero."""
     d = calculo.datos
+    # Conservamos todas las filas y señalamos los valores no definidos.
     filas_origen = d.get('filas', ())
     if filas_origen:
         filas = [[_celda_newton(celda) for celda in fila] for fila in filas_origen]

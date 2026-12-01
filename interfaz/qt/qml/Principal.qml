@@ -310,6 +310,7 @@ ApplicationWindow {
                         Tarjeta {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.max(165, resumenPaso.implicitHeight + 100)
+                                                    + (diagnosticoNewton.visible ? diagnosticoNewton.implicitHeight + 9 : 0)
                             ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 9
@@ -319,7 +320,19 @@ ApplicationWindow {
                                     Item { Layout.fillWidth: true }
                                     Boton { text: "Ver todos los pasos ↗"; discreto: true; implicitHeight: 26; onClicked: { cuaderno.pausar(); ventana.vista = "pasos"; transicion.restart() } }
                                 }
+                                Label {
+                                    id: diagnosticoNewton
+                                    objectName: "diagnosticoNewton"
+                                    text: cuaderno.estado.diagnosticoNewton || ""
+                                    visible: text.length > 0
+                                    textFormat: Text.PlainText
+                                    color: Paleta.error
+                                    wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
+                                    font.pixelSize: 13
+                                }
                                 RowLayout {
+                                    visible: !diagnosticoNewton.visible || cuaderno.previa.total > 0
                                     Layout.fillWidth: true
                                     spacing: 24
                                     ColumnLayout {
@@ -541,6 +554,12 @@ ApplicationWindow {
             RowLayout {
                 visible: cuaderno.graficaNewton.activo
                 Boton {
+                    objectName: "tangentePrimera"
+                    text: "Primera"
+                    enabled: cuaderno.graficaNewton.total > 0 && cuaderno.graficaNewton.indice > 0
+                    onClicked: cuaderno.seleccionarIteracionGrafica(0)
+                }
+                Boton {
                     objectName: "tangenteAnterior"
                     text: "‹"
                     enabled: cuaderno.graficaNewton.total > 0 && cuaderno.graficaNewton.indice > 0
@@ -557,6 +576,12 @@ ApplicationWindow {
                     text: "›"
                     enabled: cuaderno.graficaNewton.indice + 1 < cuaderno.graficaNewton.total
                     onClicked: cuaderno.seleccionarIteracionGrafica(cuaderno.graficaNewton.indice + 1)
+                }
+                Boton {
+                    objectName: "tangenteUltima"
+                    text: "Última"
+                    enabled: cuaderno.graficaNewton.indice + 1 < cuaderno.graficaNewton.total
+                    onClicked: cuaderno.seleccionarIteracionGrafica(cuaderno.graficaNewton.total - 1)
                 }
                 Item { Layout.fillWidth: true }
                 CheckBox {

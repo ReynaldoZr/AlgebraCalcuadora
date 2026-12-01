@@ -37,7 +37,7 @@ TEMAS = (
 )
 AYUDA_NUMERICA = {
     'num_maclaurin': 'Ingresa x, la referencia positiva y la tolerancia porcentual. La tabla compara ambos errores por término.',
-    'num_newton': 'Newton necesita x₀ y una derivada. Absoluto: cambio en x; porcentual: cambio en %. El residuo tiene tolerancia independiente. No garantiza convergencia ni todas las raíces.',
+    'num_newton': 'Derivada automática: estima f′(x) a partir de f(x). Elige analitica para escribir f′(x) o numerica para ajustar el paso h. Absoluto: cambio en x; porcentual: cambio en %. El residuo tiene tolerancia independiente. No garantiza convergencia ni todas las raíces.',
     'num_jacobi': 'Cada componente usa el vector anterior. Escribe b y X₀ separados por comas y decimales con punto. El residuo comprueba el sistema original.',
     'num_gauss_seidel': 'Usa de inmediato los valores recién calculados. Admite reordenar ecuaciones y factor de relajación 0 < λ < 2. El residuo comprueba el sistema original.',
     'num_comparar_iterativos': 'Ejecuta Jacobi y Gauss-Seidel con los mismos datos, conserva ambas tablas completas y grafica sus curvas de error.',

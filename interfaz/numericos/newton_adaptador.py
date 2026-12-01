@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from modulos.numericos.funciones import crear_funcion, formato, numero_finito
 
 CRITERIOS_NEWTON = ('absoluto', 'porcentual')
-MODOS_DERIVADA = ('analitica', 'numerica')
+DERIVADA_AUTOMATICA = 'automática'
+MODOS_DERIVADA = (DERIVADA_AUTOMATICA, 'analitica', 'numerica')
 
 
 @dataclass(frozen=True)
@@ -24,7 +25,7 @@ class CampoNewton:
 CAMPOS_NEWTON = {
     'funcion': CampoNewton('funcion', 'f(x)', ''),
     'x0': CampoNewton('x0', 'Valor inicial x₀', ''),
-    'modo_derivada': CampoNewton('modo_derivada', 'Derivada', 'analitica'),
+    'modo_derivada': CampoNewton('modo_derivada', 'Derivada', DERIVADA_AUTOMATICA),
     'derivada': CampoNewton('derivada', "f'(x)", ''),
     'h': CampoNewton('h', 'Paso h (derivada numérica)', ''),
     'criterio': CampoNewton('criterio', 'Criterio de error', 'absoluto'),
@@ -89,34 +90,64 @@ def ejemplo_newton(caso='exp(-x)-x'):
     return dict(casos[caso])
 
 
+def _leer_expresion_newton(texto, campo, ejemplo):
+    """Prepara la expresión e indica cómo corregir errores comunes del campo."""
+    if not texto:
+        raise ValueError(f'{campo} está vacío. Escribe la expresión, por ejemplo {ejemplo}.')
+    if '=' in texto:
+        raise ValueError(
+            f'{campo} contiene un signo igual. Escribe solo la expresión, sin su nombre. '
+            'Si la ecuación tiene un término a la derecha, pásalo a la izquierda antes de ingresarla.'
+        )
+    try:
+        return crear_funcion(texto)
+    except ValueError as error:
+        raise ValueError(
+            f'Revisa {campo}. {error} Comprueba signos y paréntesis. '
+            f'Usa un formato como {ejemplo} y conserva los datos de tu ejercicio.'
+        ) from None
+
+
+def _leer_numero_newton(valor, campo, ejemplo, positivo=False):
+    """Valida un número del formulario con un ejemplo del formato admitido."""
+    try:
+        numero = numero_finito(valor, campo)
+    except ValueError as error:
+        raise ValueError(f'{error} Escribe un valor como {ejemplo}, con punto decimal si hace falta.') from None
+    if positivo and numero <= 0:
+        raise ValueError(f'{campo} debe ser mayor que cero. Usa el valor del ejercicio en un formato como {ejemplo}.')
+    return numero
+
+
 def validar_entrada_newton(parametros, proveedor_derivada=None):
     """Valida campos del formulario antes de invocar el núcleo de Newton."""
     p = parametros
     funcion_txt = str(p.get('funcion', '')).strip()
-    if not funcion_txt:
-        raise ValueError('Escribe la función f(x).')
-    funcion = crear_funcion(funcion_txt)
-
-    x0_txt = str(p.get('x0', '')).strip()
-    if not x0_txt:
-        raise ValueError('Escribe el valor inicial x₀.')
-    x0 = numero_finito(x0_txt, 'Valor inicial x₀')
+    # 1. Convertimos el texto validado en una función que recibe x.
+    funcion = _leer_expresion_newton(funcion_txt, 'Función f(x)', 'x^3-x-2')
+    x0 = _leer_numero_newton(p.get('x0', ''), 'Valor inicial x₀', '1.5')
 
     modo = str(p.get('modo_derivada', 'analitica')).strip().lower()
+    if modo == 'automatica':
+        modo = DERIVADA_AUTOMATICA
     if modo not in MODOS_DERIVADA:
-        raise ValueError('El modo de derivada debe ser "analitica" o "numerica".')
+        raise ValueError('Elige derivada automática, analitica o numerica.')
 
+    # 2. Usamos la derivada escrita o preparamos una aproximación central.
     if modo == 'analitica':
         deriv_txt = str(p.get('derivada', '')).strip()
         if not deriv_txt:
-            raise ValueError("Escribe la derivada analítica f'(x) o elige derivada numérica.")
-        derivada = crear_funcion(deriv_txt)
+            raise ValueError("Escribe la derivada analítica f'(x) o elige derivada automática.")
+        derivada = _leer_expresion_newton(deriv_txt, "Derivada f'(x)", '3x^2-1')
     else:
-        h = numero_finito(p.get('h', ''), 'Paso h')
-        if h <= 0:
-            raise ValueError('El paso h debe ser mayor que cero.')
+        # El modo automático usa el paso central habitual de la calculadora.
+        paso = '1e-5' if modo == DERIVADA_AUTOMATICA else p.get('h', '')
+        h = _leer_numero_newton(paso, 'Paso h', '1e-5', positivo=True)
         if x0 + h == x0 or x0 - h == x0:
-            raise ValueError('El paso h debe ser distinguible de x₀ en punto flotante.')
+            raise ValueError(
+                'El paso h es demasiado pequeño para este x₀. '
+                'Si el enunciado lo permite, elige derivada numérica y prueba un h mayor.'
+            )
         # El cálculo se delega al módulo numérico; la interfaz no deriva la función.
         if proveedor_derivada is None:
             from modulos.numericos.derivadas import crear_derivada
@@ -129,19 +160,21 @@ def validar_entrada_newton(parametros, proveedor_derivada=None):
     if criterio not in CRITERIOS_NEWTON:
         raise ValueError('El criterio debe ser "absoluto" o "porcentual".')
 
-    tolerancia = numero_finito(p.get('tolerancia', ''), 'Tolerancia ε')
-    if tolerancia <= 0:
-        raise ValueError('La tolerancia ε debe ser mayor que cero.')
-    tolerancia_f = numero_finito(p.get('tolerancia_f', '1e-8'), 'Tolerancia del residuo')
-    if tolerancia_f <= 0:
-        raise ValueError('La tolerancia del residuo debe ser mayor que cero.')
+    # 3. El margen positivo permite detenernos con la precisión solicitada.
+    tolerancia = _leer_numero_newton(
+        p.get('tolerancia', ''), 'Tolerancia del cambio', '0.01' if criterio == 'porcentual' else '0.001',
+        positivo=True,
+    )
+    tolerancia_f = _leer_numero_newton(
+        p.get('tolerancia_f', '1e-8'), 'Tolerancia del residuo', '1e-8', positivo=True,
+    )
 
     try:
         maximo = int(str(p.get('maximo', '')).strip())
     except ValueError:
-        raise ValueError('El máximo de iteraciones debe ser un entero positivo.') from None
+        raise ValueError('Máximo de iteraciones: escribe un entero, por ejemplo 20.') from None
     if not 1 <= maximo <= 10000:
-        raise ValueError('El máximo de iteraciones debe estar entre 1 y 10000.')
+        raise ValueError('Máximo de iteraciones: usa el límite del ejercicio entre 1 y 10000.')
 
     return dict(
         funcion=funcion,
@@ -152,6 +185,37 @@ def validar_entrada_newton(parametros, proveedor_derivada=None):
         criterio=criterio,
         tolerancia_f=tolerancia_f,
     )
+
+
+def diagnostico_newton(calculo, parametros):
+    """Explica la parada y sugiere qué revisar sin cambiar el ejercicio."""
+    if calculo.datos.get('convergio'):
+        return ''
+    motivo = calculo.datos['motivo']
+    if 'derivada es cero' in motivo:
+        consejo = (
+            "Comprueba que f'(x) corresponda a f(x). Si la pendiente es cero y el ejercicio lo permite, "
+            'prueba otro valor inicial.'
+        )
+    elif 'ciclo de dos puntos' in motivo:
+        consejo = 'Las aproximaciones se repiten. Si puedes elegir x₀, prueba uno más cerca de la raíz que buscas.'
+    elif 'estancamiento' in motivo.casefold():
+        consejo = 'Revisa la derivada, el valor inicial y las tolerancias que indica el ejercicio.'
+    elif 'iteraciones' in motivo and 'tolerancia' in motivo:
+        if parametros.get('parada') == 'Iteraciones fijas':
+            consejo = 'Compara el último error con la tolerancia pedida y comprueba el punto inicial y la derivada.'
+        else:
+            consejo = (
+                'Revisa qué criterio falta en la tabla. Comprueba las tolerancias del enunciado '
+                'y aumenta el máximo solo si el ejercicio lo permite.'
+            )
+    elif 'paso h' in motivo.casefold() or 'derivada en sus puntos' in motivo:
+        consejo = 'Revisa el dominio alrededor del punto. Prueba f′(x) manual o ajusta h si el ejercicio lo permite.'
+    elif 'evaluar' in motivo.casefold():
+        consejo = 'Revisa la expresión del aviso y el dominio en el valor indicado. Por ejemplo, log(x) exige x > 0.'
+    else:
+        consejo = 'Revisa la función, la derivada y el punto inicial. Comprueba signos y paréntesis con el enunciado.'
+    return f'{motivo}\n{consejo}'
 
 
 def resumen_newton(calculo):
@@ -175,6 +239,7 @@ def resumen_newton(calculo):
 
 def ejecutar_newton_adaptador(parametros, solver=None, proveedor_derivada=None):
     """Valida entradas y ejecuta Newton usando un solver inyectado o el núcleo de #33."""
+    # 4. Enviamos al núcleo los datos ya revisados y la opción de parada.
     args = validar_entrada_newton(parametros, proveedor_derivada)
     if solver is None:
         from modulos.numericos.newton import resolver_newton

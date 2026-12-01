@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- Newton muestra en la vista previa qué revisar cuando falla una entrada o el método se detiene sin converger.
+
+- La gráfica de Newton abre en la última iteración y permite saltar a la primera o a la última.
+
+- Las expresiones numéricas admiten coeficientes junto a x, como `3x^2` en la derivada manual.
+
+- Newton-Raphson abre con derivada automática por diferencias centrales. El selector permite escribir la derivada analítica o ajustar el paso de la derivada numérica.
+
 ## v1.0.0 · 25 de noviembre de 2026
 
 Lanzamiento del Cuaderno de Álgebra con selector de propiedades, entrada de sistemas por pegado, regla de Cramer, verificación LU y criterios de parada para los ejercicios de la guía.

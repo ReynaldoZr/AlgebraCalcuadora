@@ -220,6 +220,13 @@ class PruebasQtQuick(unittest.TestCase):
         self.esperar_calculo()
         self.assertFalse(self.control.estado['vigente'])
         self.assertTrue(self.control.estado['error'])
+        aviso = self.buscar_control('diagnosticoNewton')
+        self.assertTrue(aviso.isVisible())
+        self.assertIn('Tolerancia del residuo', aviso.property('text'))
+        self.assertIn('1e-8', aviso.property('text'))
+        self.control.editarCampo('tolerancia_f', '1e-8')
+        self.app.processEvents()
+        self.assertFalse(aviso.isVisible())
 
     def test_newton_pasos_tabla_grafica_seleccion_y_exportacion(self):
         """Los controles reales usan filas guardadas, sin recalcular ni perder datos."""
@@ -243,15 +250,21 @@ class PruebasQtQuick(unittest.TestCase):
         self.assertFalse(self.control._fuente_grafica.imagen.isNull())
         boton = self.buscar_control('tangenteSiguiente')
         self.assertTrue(boton.isVisible())
-        self.assertTrue(boton.isEnabled())
+        self.assertFalse(boton.isEnabled())
+        ultima = c.datos['iteraciones'] - 1
+        self.assertEqual(self.control.graficaNewton['indice'], ultima)
         with patch('interfaz.qt.catalogo.ejecutar', side_effect=AssertionError('No recalcular')):
+            self.assertTrue(QMetaObject.invokeMethod(self.buscar_control('tangentePrimera'), 'clicked'))
+            self.assertEqual(self.control.graficaNewton['indice'], 0)
+            self.assertTrue(boton.isEnabled())
             self.assertTrue(QMetaObject.invokeMethod(boton, 'clicked'))
-            self.app.processEvents()
             self.assertEqual(self.control.graficaNewton['indice'], 1)
-            self.control.seleccionarIteracionGrafica(99999)
-            self.assertEqual(self.control.graficaNewton['indice'], c.datos['iteraciones'] - 1)
+            self.assertTrue(QMetaObject.invokeMethod(self.buscar_control('tangenteUltima'), 'clicked'))
+            self.assertEqual(self.control.graficaNewton['indice'], ultima)
+            self.control.seleccionarIteracionGrafica(0)
             self.control.verGrafica(True)
             self.app.processEvents()
+            self.assertEqual(self.control.graficaNewton['indice'], ultima)
         self.assertEqual(self.control.sesion.capturar(), original)
         with tempfile.TemporaryDirectory() as carpeta:
             destino = Path(carpeta) / 'newton.png'
@@ -332,6 +345,10 @@ class PruebasQtQuick(unittest.TestCase):
         self.assertFalse(self.control.sesion.presentacion.calculo.datos['convergio'])
         self.assertIn('Última aproximación', self.control.resultado['resumen'])
         self.assertIn('ciclo', self.control.estado['mensaje'])
+        aviso = self.buscar_control('diagnosticoNewton')
+        self.assertTrue(aviso.isVisible())
+        self.assertIn('prueba uno más cerca', aviso.property('text'))
+        self.assertIn('tangente', self.control.previa['detalle'])
         for campo, valor in dict(funcion='log(x)', derivada='1/x', x0='-1').items():
             self.control.editarCampo(campo, valor)
         self.control.calcular()

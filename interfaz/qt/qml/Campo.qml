@@ -6,6 +6,7 @@ import "Notacion.js" as Notacion
 ColumnLayout {
     id: campo
     property var datos: ({clave: "", etiqueta: "", valor: "", opciones: []})
+    readonly property bool esExpresion: datos.clave === "funcion" || datos.clave === "derivada"
     spacing: 6
 
     Label { text: campo.datos.etiqueta; color: Paleta.secundario; font.pixelSize: 12 }
@@ -15,16 +16,16 @@ ColumnLayout {
         sourceComponent: campo.datos.opciones.length > 0 ? seleccion : entrada
     }
     Label {
-        objectName: campo.datos.clave === "funcion" ? "previaFuncion" : ""
-        visible: campo.datos.clave === "funcion" && text.length > 0
+        objectName: campo.esExpresion ? (campo.datos.clave === "derivada" ? "previaDerivada" : "previaFuncion") : ""
+        visible: campo.esExpresion && text.length > 0
         Layout.fillWidth: true
-        text: campo.datos.clave === "funcion" && cargador.item
+        text: campo.esExpresion && cargador.item
               ? Notacion.mostrarPotencias(cargador.item.text.trim()) : ""
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         color: Paleta.acento
         font.pixelSize: 16
-        Accessible.name: "Vista previa de la función: " + text
+        Accessible.name: "Vista previa de " + campo.datos.etiqueta + ": " + text
     }
     Component {
         id: seleccion
@@ -48,16 +49,16 @@ ColumnLayout {
     }
     // El teclado actúa sobre el cursor del campo; solo Python evalúa la función.
     GridLayout {
-        visible: campo.datos.clave === "funcion"
+        visible: campo.esExpresion
         Layout.fillWidth: true
         columns: 5
         columnSpacing: 5
         rowSpacing: 5
         Repeater {
-            model: campo.datos.clave === "funcion" ? ["x", "+", "−", "×", "÷", "(", ")", "x²", "xⁿ", "⌫"] : []
+            model: campo.esExpresion ? ["x", "+", "−", "×", "÷", "(", ")", "x²", "xⁿ", "⌫"] : []
             Boton {
                 required property string modelData
-                objectName: "signo_" + modelData
+                objectName: (campo.datos.clave === "derivada" ? "signoDerivada_" : "signo_") + modelData
                 text: modelData
                 Layout.fillWidth: true
                 implicitWidth: 35
