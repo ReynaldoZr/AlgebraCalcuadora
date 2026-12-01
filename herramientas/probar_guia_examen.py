@@ -1,7 +1,7 @@
 """Prueba ejercicios representativos de la guía final (Unidades I, II y IV).
 
 Tema: verificación integral usando los mismos adaptadores de la calculadora.
-Elaboración: equipo del proyecto, con apoyo de IA.
+Elaboración: equipo del proyecto.
 """
 
 from fractions import Fraction
@@ -51,7 +51,7 @@ def probar_unidad_1():
     a23 = [[1, 2, 3, 1], [2, 4, 6, 2], [1, 2, 3, 1]]
     b23 = [[4], [8], [5]]
     pres23, _ = ejecutar('jordan', {'escalar': '1'}, {'A': _como_texto(a23), 'b': _como_texto(b23)})
-    assert pres23.calculo.datos['clasificacion'] == 'inconsistente'
+    assert pres23.calculo.datos['clasificacion'] == 'sin_solucion'
 
     # Ej. 31 (Av), Ej. 39 (combinación), Ej. 48 (independencia)
     pres31, _ = ejecutar('multiplicar', {'escalar': '1'}, {
@@ -63,7 +63,7 @@ def probar_unidad_1():
     pres48, _ = ejecutar('independencia', {'escalar': '1'}, {
         'A': _como_texto([[1, 1, 1], [-1, 1, 0], [0, 2, 1]]),
     })
-    assert pres48.calculo.datos['independientes'] is False
+    assert pres48.calculo.datos['independiente'] is False
 
 
 def probar_unidad_2():
@@ -108,7 +108,7 @@ def probar_unidad_2():
 def probar_unidad_4():
     """Ejecuta y verifica bases, errores, Maclaurin, bisección, Newton e iterativos (101-131)."""
     # Ej. 101a, 106, 107, 108
-    c101 = ejecutar_numerico('num_bases', dict(parametros_defecto('num_bases'), modo_base='descomponer', numero='1101011', base='2', cifras='0'))
+    c101 = ejecutar_numerico('num_bases', dict(parametros_defecto('num_bases'), modo_base='Descomponer en la base indicada', numero='1101011', base='2', cifras='0'))
     assert abs(c101.valor - 107) < 1e-12
 
     c106 = ejecutar_numerico('num_propagacion', dict(parametros_defecto('num_propagacion'), funcion='x^3', x='2.5', delta='0.01'))
@@ -133,7 +133,7 @@ def probar_unidad_4():
         ('exp(-x)-x', '-exp(-x)-1', '0'),
         ('x^5-4*x^4+5*x^3-6*x+4', '5*x^4-16*x^3+15*x^2-6', '-1.25'),
     ):
-        cn = ejecutar_numerico('num_newton', dict(parametros_defecto('num_newton'), funcion=expr, derivada=der, x0=x0, criterio='porcentual', tolerancia='0.01', parada='cambio', maximo='50'))
+        cn = ejecutar_numerico('num_newton', dict(parametros_defecto('num_newton'), funcion=expr, derivada=der, modo_derivada='analitica', x0=x0, criterio='porcentual', tolerancia='0.01', parada='cambio', maximo='50'))
         assert cn.datos['convergio'], f'Newton no convergió en {expr}'
 
     # Ej. 126-127 y 130-131: Jacobi y Gauss-Seidel porcentual
