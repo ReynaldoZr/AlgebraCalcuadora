@@ -80,4 +80,11 @@ ColumnLayout {
             }
         }
     }
+    Boton {
+        objectName: "boton_auto_derivada"
+        visible: campo.datos.clave === "derivada"
+        Layout.fillWidth: true
+        text: "Calcular f'(xᵢ) automáticamente"
+        onClicked: cuaderno.calcularDerivadaNewton()
+    }
 }
