@@ -299,6 +299,37 @@ class Controlador(QObject):
         self.sesion.parametros[nombre] = valor
         self._terminar_edicion(nombre == 'modo_derivada')
 
+    @Slot()
+    def calcularDerivadaNewton(self):
+        """Calcula f'(x) simbólicamente a partir de f(x) para Newton-Raphson."""
+        if self._ocupado or self.sesion.clave != 'num_newton':
+            return
+        funcion_txt = str(self.sesion.parametros.get('funcion', '')).strip()
+        if not funcion_txt:
+            self.avisar("Escribe primero la función f(x) para calcular f'(x).", True)
+            return
+        try:
+            from modulos.numericos.derivacion_simbolica import derivar_expresion
+            derivada_txt = derivar_expresion(funcion_txt)
+        except ValueError as error:
+            self.avisar(str(error), True)
+            return
+        self._editar()
+        self.sesion.parametros['modo_derivada'] = 'analitica'
+        self.sesion.parametros['derivada'] = derivada_txt
+        self._terminar_edicion(True)
+        self.avisar(f"Derivada calculada: f'(x) = {derivada_txt} · Pulsa Calcular para resolver.")
+
+    @Slot(str, result='QVariantMap')
+    def buscarRutaEjercicio(self, numero_texto):
+        """Devuelve la ruta de menú y una guía breve para un ejercicio 1..131."""
+        from interfaz.rutas_guia import buscar_ruta_ejercicio
+        try:
+            info = buscar_ruta_ejercicio(numero_texto)
+        except ValueError as error:
+            return {'ok': False, 'mensaje': str(error), 'clave': '', 'ruta': '', 'nota': ''}
+        return {'ok': True, 'mensaje': '', **info}
+
     @Slot(str, int, int, str)
     def editarCelda(self, nombre, fila, columna, valor):
         """Guarda una casilla como texto exacto sin pasarla por JavaScript Number."""
