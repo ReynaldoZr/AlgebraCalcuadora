@@ -82,9 +82,9 @@ ColumnLayout {
     }
     Boton {
         objectName: "boton_auto_derivada"
-        visible: campo.datos.clave === "derivada"
+        visible: cuaderno.formulario.clave === "num_newton" && campo.datos.clave === "funcion"
         Layout.fillWidth: true
-        text: "Calcular f'(xᵢ) automáticamente"
+        text: "Obtener fórmula de la derivada"
         onClicked: cuaderno.calcularDerivadaNewton()
     }
 }

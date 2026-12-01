@@ -6,7 +6,7 @@ Elaboración: equipo del proyecto
 
 import ast
 
-from modulos.numericos.funciones import validar_nodo
+from modulos.numericos.funciones import normalizar_expresion, validar_nodo
 
 
 def _const(valor):
@@ -207,7 +207,7 @@ def derivar_expresion(texto):
     if not isinstance(texto, str) or not texto.strip() or len(texto) > 300:
         raise ValueError('Escribe una función f(x) de hasta 300 caracteres.')
     try:
-        arbol = ast.parse(texto.replace('^', '**'), mode='eval')
+        arbol = ast.parse(normalizar_expresion(texto), mode='eval')
     except (SyntaxError, RecursionError):
         raise ValueError('La expresión f(x) no tiene una sintaxis matemática válida.') from None
     validar_nodo(arbol.body)
