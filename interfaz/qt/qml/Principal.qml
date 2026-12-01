@@ -80,6 +80,15 @@ ApplicationWindow {
                     y: botonEstudio.height + 4
                     MenuItem { text: "Teoremas del tema"; onTriggered: cuaderno.consultar("Teoremas") }
                     MenuItem { text: "Ayudas de estudio"; onTriggered: cuaderno.consultar("Ayudas") }
+                    MenuItem {
+                        text: "Buscar ruta por ejercicio…"
+                        onTriggered: {
+                            numeroEjercicioRuta.text = ""
+                            dialogoRuta.resultadoRuta = ({ok: false, mensaje: "", clave: "", ruta: "", nota: ""})
+                            dialogoRuta.open()
+                            numeroEjercicioRuta.forceActiveFocus()
+                        }
+                    }
                     MenuItem { text: "Exportar ejercicio a PDF…"; enabled: cuaderno.estado.vigente; onTriggered: cuaderno.exportar("", false) }
                 }
             }
@@ -310,6 +319,7 @@ ApplicationWindow {
                         Tarjeta {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.max(165, resumenPaso.implicitHeight + 100)
+                                                    + (diagnosticoNewton.visible ? diagnosticoNewton.implicitHeight + 9 : 0)
                             ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 9
@@ -319,7 +329,19 @@ ApplicationWindow {
                                     Item { Layout.fillWidth: true }
                                     Boton { text: "Ver todos los pasos ↗"; discreto: true; implicitHeight: 26; onClicked: { cuaderno.pausar(); ventana.vista = "pasos"; transicion.restart() } }
                                 }
+                                Label {
+                                    id: diagnosticoNewton
+                                    objectName: "diagnosticoNewton"
+                                    text: cuaderno.estado.diagnosticoNewton || ""
+                                    visible: text.length > 0
+                                    textFormat: Text.PlainText
+                                    color: Paleta.error
+                                    wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
+                                    font.pixelSize: 13
+                                }
                                 RowLayout {
+                                    visible: !diagnosticoNewton.visible || cuaderno.previa.total > 0
                                     Layout.fillWidth: true
                                     spacing: 24
                                     ColumnLayout {
@@ -526,6 +548,92 @@ ApplicationWindow {
         ScrollView { anchors.fill: parent; contentWidth: availableWidth; TextArea { text: consulta.contenido; readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap; color: Paleta.texto; background: null } }
     }
     Dialog {
+        id: dialogoRuta
+        property var resultadoRuta: ({ok: false, mensaje: "", clave: "", ruta: "", nota: ""})
+        function buscar() { resultadoRuta = cuaderno.buscarRutaEjercicio(numeroEjercicioRuta.text) }
+        anchors.centerIn: parent
+        width: Math.min(520, ventana.width - 48)
+        modal: true
+        title: "Ruta por número de ejercicio (1 - 131)"
+        standardButtons: Dialog.Close
+        background: Rectangle { radius: 14; color: Paleta.tarjeta; border.color: Paleta.borde }
+        ColumnLayout {
+            width: parent.width
+            spacing: 12
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Entrada {
+                    id: numeroEjercicioRuta
+                    objectName: "entrada_numero_ruta"
+                    Layout.fillWidth: true
+                    placeholderText: "Escribe el número (ej. 64, 117)"
+                    onAccepted: dialogoRuta.buscar()
+                }
+                Boton {
+                    objectName: "boton_ver_ruta"
+                    text: "Ver ruta"
+                    onClicked: dialogoRuta.buscar()
+                }
+            }
+            Rectangle {
+                visible: dialogoRuta.resultadoRuta.ok || dialogoRuta.resultadoRuta.mensaje.length > 0
+                Layout.fillWidth: true
+                implicitHeight: contenidoRuta.implicitHeight + 20
+                radius: 10
+                color: Paleta.entrada
+                border.color: dialogoRuta.resultadoRuta.ok ? Paleta.acento : Paleta.error
+                ColumnLayout {
+                    id: contenidoRuta
+                    anchors { fill: parent; margins: 10 }
+                    spacing: 6
+                    Label {
+                        visible: !dialogoRuta.resultadoRuta.ok
+                        text: dialogoRuta.resultadoRuta.mensaje
+                        color: Paleta.error
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        visible: dialogoRuta.resultadoRuta.ok
+                        text: "Ejercicio #" + dialogoRuta.resultadoRuta.numero + " · Ruta:"
+                        color: Paleta.secundario
+                        font.pixelSize: 12
+                    }
+                    Label {
+                        objectName: "texto_ruta_encontrada"
+                        visible: dialogoRuta.resultadoRuta.ok
+                        text: dialogoRuta.resultadoRuta.ruta
+                        color: Paleta.acento
+                        font.bold: true
+                        font.pixelSize: 15
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        visible: dialogoRuta.resultadoRuta.ok && dialogoRuta.resultadoRuta.nota.length > 0
+                        text: dialogoRuta.resultadoRuta.nota
+                        color: Paleta.texto
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+            Boton {
+                objectName: "boton_ir_ruta"
+                visible: dialogoRuta.resultadoRuta.ok
+                enabled: !cuaderno.estado.ocupado
+                Layout.fillWidth: true
+                text: "Ir a ese método"
+                onClicked: {
+                    cuaderno.seleccionar(dialogoRuta.resultadoRuta.clave)
+                    ventana.cambiarPagina("calculadora")
+                    dialogoRuta.close()
+                }
+            }
+        }
+    }
+    Dialog {
         id: grafica
         anchors.centerIn: parent
         width: Math.min(1000, ventana.width - 60)
@@ -540,6 +648,12 @@ ApplicationWindow {
             spacing: 8
             RowLayout {
                 visible: cuaderno.graficaNewton.activo
+                Boton {
+                    objectName: "tangentePrimera"
+                    text: "Primera"
+                    enabled: cuaderno.graficaNewton.total > 0 && cuaderno.graficaNewton.indice > 0
+                    onClicked: cuaderno.seleccionarIteracionGrafica(0)
+                }
                 Boton {
                     objectName: "tangenteAnterior"
                     text: "‹"
@@ -557,6 +671,12 @@ ApplicationWindow {
                     text: "›"
                     enabled: cuaderno.graficaNewton.indice + 1 < cuaderno.graficaNewton.total
                     onClicked: cuaderno.seleccionarIteracionGrafica(cuaderno.graficaNewton.indice + 1)
+                }
+                Boton {
+                    objectName: "tangenteUltima"
+                    text: "Última"
+                    enabled: cuaderno.graficaNewton.indice + 1 < cuaderno.graficaNewton.total
+                    onClicked: cuaderno.seleccionarIteracionGrafica(cuaderno.graficaNewton.total - 1)
                 }
                 Item { Layout.fillWidth: true }
                 CheckBox {

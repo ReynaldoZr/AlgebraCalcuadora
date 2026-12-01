@@ -52,7 +52,7 @@ METODOS_NUMERICOS = {
     'num_comparar_iterativos': MetodoNumerico('Comparar Jacobi y Gauss-Seidel', (), ('vector_b', 'inicial', 'error_iterativo', 'epsilon', 'maximo', 'reordenar'), ('A',)),
     'num_newton': MetodoNumerico(
         'Newton-Raphson · raíces de funciones',
-        ('funcion', 'x0', 'modo_derivada', 'derivada'),
+        ('funcion', 'modo_derivada', 'x0', 'derivada'),
         ('h', 'criterio', 'tolerancia', 'tolerancia_f', 'parada', 'maximo'),
     ),
     'num_maclaurin': MetodoNumerico('Serie de Maclaurin para exp(x)', ('x', 'verdadero'), ('epsilon', 'maximo')),
@@ -108,8 +108,10 @@ def opciones_campo(clave, nombre):
         return ('Por tolerancia', 'Iteraciones fijas', 'Solo tolerancia del error')
     if nombre == 'criterio':
         return ('absoluto', 'porcentual') if clave == 'num_newton' else ('intervalo', 'porcentual')
-    return {'base': ('2', '10'), 'reordenar': ('si', 'no'),
-            'modo_derivada': ('analitica', 'numerica')}.get(nombre, ())
+    if nombre == 'modo_derivada':
+        from interfaz.numericos.newton_adaptador import MODOS_DERIVADA
+        return MODOS_DERIVADA
+    return {'base': ('2', '10'), 'reordenar': ('si', 'no')}.get(nombre, ())
 
 
 def campo_visible(clave, nombre, parametros):
@@ -118,8 +120,12 @@ def campo_visible(clave, nombre, parametros):
         return parametros.get('modo_base') != 'Descomponer en la base indicada'
     if clave != 'num_newton':
         return True
-    numerica = str(parametros.get('modo_derivada', 'analitica')).strip().lower() == 'numerica'
-    return not ((nombre == 'h' and not numerica) or (nombre == 'derivada' and numerica))
+    modo = str(parametros.get('modo_derivada', 'analitica')).strip().lower()
+    if nombre == 'h':
+        return modo == 'numerica'
+    if nombre == 'derivada':
+        return modo == 'analitica'
+    return True
 
 
 def entero(texto, nombre):

@@ -104,6 +104,7 @@ class Controlador(QObject):
         self._mensaje = self.biblioteca.error_lectura or 'Elige un tema para comenzar.'
         self._error, self._ocupado = bool(self.biblioteca.error_lectura), False
         self._salida, self._previa = {}, {}
+        self._diagnostico_newton = ''
         self._presentacion_publicada = None
         self._indice, self._revision_grafica = -1, 0
         self._tarea = None
@@ -185,6 +186,7 @@ class Controlador(QObject):
         """Habilita acciones según vigencia, datos y reproducción."""
         s = self.sesion
         return dict(mensaje=self._mensaje, error=self._error, ocupado=self._ocupado,
+                    diagnosticoNewton=self._diagnostico_newton,
                     vigente=s.vigente, deshacer=bool(s.historial), reproduciendo=self.reloj.isActive(),
                     matriz=s.vigente and s.presentacion is not None and s.presentacion.matriz is not None,
                     destinos=list(s.entradas),
@@ -299,6 +301,37 @@ class Controlador(QObject):
         self.sesion.parametros[nombre] = valor
         self._terminar_edicion(nombre == 'modo_derivada')
 
+    @Slot()
+    def calcularDerivadaNewton(self):
+        """Calcula f'(x) simbólicamente a partir de f(x) para Newton-Raphson."""
+        if self._ocupado or self.sesion.clave != 'num_newton':
+            return
+        funcion_txt = str(self.sesion.parametros.get('funcion', '')).strip()
+        if not funcion_txt:
+            self.avisar("Escribe primero la función f(x) para calcular f'(x).", True)
+            return
+        try:
+            from modulos.numericos.derivacion_simbolica import derivar_expresion
+            derivada_txt = derivar_expresion(funcion_txt)
+        except ValueError as error:
+            self.avisar(str(error), True)
+            return
+        self._editar()
+        self.sesion.parametros['modo_derivada'] = 'analitica'
+        self.sesion.parametros['derivada'] = derivada_txt
+        self._terminar_edicion(True)
+        self.avisar(f"Derivada calculada: f'(x) = {derivada_txt} · Pulsa Calcular para resolver.")
+
+    @Slot(str, result='QVariantMap')
+    def buscarRutaEjercicio(self, numero_texto):
+        """Devuelve la ruta de menú y una guía breve para un ejercicio 1..131."""
+        from interfaz.rutas_guia import buscar_ruta_ejercicio
+        try:
+            info = buscar_ruta_ejercicio(numero_texto)
+        except ValueError as error:
+            return {'ok': False, 'mensaje': str(error), 'clave': '', 'ruta': '', 'nota': ''}
+        return {'ok': True, 'mensaje': '', **info}
+
     @Slot(str, int, int, str)
     def editarCelda(self, nombre, fila, columna, valor):
         """Guarda una casilla como texto exacto sin pasarla por JavaScript Number."""
@@ -380,7 +413,10 @@ class Controlador(QObject):
         self._tarea = None
         if error:
             self._publicar()
-            self.avisar('Faltan dependencias numéricas.' if 'No module named' in error else error, True)
+            aviso = 'Faltan dependencias numéricas.' if 'No module named' in error else error
+            if self.clave == 'num_newton':
+                self._diagnostico_newton = aviso
+            self.avisar(aviso, True)
             return
         self.sesion.aceptar(*respuesta)
         self._publicar()
@@ -397,6 +433,10 @@ class Controlador(QObject):
     def _publicar(self):
         """Prepara todos los pasos una vez; el temporizador solo cambia la previa."""
         s = self.sesion
+        self._diagnostico_newton = ''
+        if self.clave == 'num_newton' and s.vigente and s.presentacion:
+            from interfaz.numericos.newton_adaptador import diagnostico_newton
+            self._diagnostico_newton = diagnostico_newton(s.presentacion.calculo, s.parametros)
         self._indice = 0 if s.vigente and s.breves else -1
         if s.presentacion is not self._presentacion_publicada or not self._salida:
             self._salida = dict(
@@ -444,7 +484,12 @@ class Controlador(QObject):
     def _actualizar_previa(self):
         """Expone la etapa esencial y su posición sin modificar los pasos completos."""
         pasos = self.sesion.breves
-        self._previa = previa_visual(pasos[self._indice]) if self.sesion.vigente and 0 <= self._indice < len(pasos) else {}
+        self._previa = {}
+        if self.sesion.vigente and 0 <= self._indice < len(pasos):
+            paso = pasos[self._indice]
+            self._previa = previa_visual(paso)
+            if self.clave == 'num_newton':
+                self._previa['detalle'] = paso.detalle
         self._previa.update(indice=self._indice, total=len(pasos) if self.sesion.vigente else 0)
         self.previaCambiada.emit()
 
@@ -726,8 +771,11 @@ class Controlador(QObject):
         self._pan_grafica = (0.0, 0.0)
         self._base_limites_grafica = {}
         self._comparar_grafica = False
-        total = self.graficaNewton['total'] if self.clave == 'num_newton' else self.graficaEstado['total']
-        self._iteracion_grafica = min(max(self._indice, 0), max(total - 1, 0))
+        if self.clave == 'num_newton':
+            self._iteracion_grafica = max(self.graficaNewton['total'] - 1, 0)
+        else:
+            ultimo = max(self.graficaEstado['total'] - 1, 0)
+            self._iteracion_grafica = min(max(self._indice, 0), ultimo)
         self._dibujar_grafica()
 
     def _avanzar_grafica(self):

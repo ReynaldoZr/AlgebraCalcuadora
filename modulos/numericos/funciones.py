@@ -7,6 +7,7 @@ Equipo responsable: Grupo 9.
 import ast
 import math
 import operator
+import re
 from fractions import Fraction
 
 FUNCIONES = {nombre: getattr(math, nombre) for nombre in ('sin', 'cos', 'tan', 'exp', 'log', 'log10', 'sqrt')}
@@ -65,12 +66,17 @@ def calcular_nodo(nodo, x):
     return numero_finito(OPERADORES[type(nodo.op)](izquierda, derecha), 'f(x)')
 
 
+def normalizar_expresion(texto):
+    """Traduce ^ y los coeficientes junto a x antes de validar la expresión."""
+    return re.sub(r'(?<=[0-9.])[ \t]*x\b', '*x', texto).replace('^', '**')
+
+
 def crear_funcion(texto):
     """Devuelve f(x) a partir de una expresión breve validada, admitiendo ^ como potencia."""
     if not isinstance(texto, str) or not texto.strip() or len(texto) > 300:
         raise ValueError('Escribe una función de hasta 300 caracteres.')
     try:
-        arbol = ast.parse(texto.replace('^', '**'), mode='eval')
+        arbol = ast.parse(normalizar_expresion(texto), mode='eval')
     except (SyntaxError, RecursionError):
         raise ValueError('La expresión no tiene una sintaxis matemática válida.') from None
     if len(list(ast.walk(arbol))) > 160:
@@ -95,7 +101,7 @@ def formato(valor):
 
 def valor_exacto(expresion, x):
     """Obtiene una referencia racional para aritmética/polinomios; otras funciones devuelven None."""
-    fuente = expresion.replace('^', '**')
+    fuente = normalizar_expresion(expresion)
     arbol = ast.parse(fuente, mode='eval')
     validar_nodo(arbol.body)
 

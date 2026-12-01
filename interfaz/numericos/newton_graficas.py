@@ -112,6 +112,7 @@ def figura_newton(calculo, funcion=None, iteracion_seleccionada=None,
 
         idx_sel = len(registros) - 1 if iteracion_seleccionada is None else max(0, min(iteracion_seleccionada, len(registros) - 1))
         reg_sel = registros[idx_sel]
+        # La iteración elegida aporta el punto, la pendiente y el siguiente x.
         tangente = datos_tangente(reg_sel)
         if tangente is not None and abs(reg_sel['fxi']) < 1e100:
             m, b = tangente
@@ -138,6 +139,7 @@ def figura_newton(calculo, funcion=None, iteracion_seleccionada=None,
     if eje_f.get_legend_handles_labels()[0]:
         eje_f.legend(loc='upper right', fontsize=8, ncol=2)
 
+    # El panel inferior sigue el cambio elegido y la comprobación del residuo.
     criterio = d.get('criterio', 'absoluto')
     clave_err = 'error_porcentual' if criterio == 'porcentual' else 'error_absoluto'
     etiqueta_err = 'Error porcentual (%)' if criterio == 'porcentual' else 'Cambio absoluto |xᵢ₊₁ − xᵢ|'
